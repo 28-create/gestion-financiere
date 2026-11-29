@@ -16,6 +16,15 @@ export function categoryMatrix(rows:ReportRow[],start:number,end:number,kind:'in
  for(const row of rows){const year=Number(row.occurredOn.slice(0,4));if(row.status!=='realized'||row.kind!==kind||year<start||year>end)continue;for(const allocation of categoryAllocations(row)){const name=allocation.category;const values=matrix.get(name)??years.map(()=>0n);values[year-start]+=BigInt(allocation.amountMicros);matrix.set(name,values);}}
  return [...matrix].map(([name,values])=>({name,values,total:values.reduce((a,b)=>a+b,0n)}));
 }
+export function monthRange(start:number,end:number){
+ return yearRange(start,end).flatMap(year=>Array.from({length:12},(_,i)=>`${String(year).padStart(4,'0')}-${String(i+1).padStart(2,'0')}`));
+}
+export function categoryMonthlyMatrix(rows:ReportRow[],start:number,end:number,kind:'income'|'expense',known:string[]=[]){
+ const months=monthRange(start,end),indexByMonth=new Map(months.map((m,i)=>[m,i]));
+ const matrix=new Map<string,bigint[]>(known.map(name=>[name,months.map(()=>0n)]));
+ for(const row of rows){if(row.status!=='realized'||row.kind!==kind)continue;const idx=indexByMonth.get(row.occurredOn.slice(0,7));if(idx===undefined)continue;for(const allocation of categoryAllocations(row)){const name=allocation.category;const values=matrix.get(name)??months.map(()=>0n);values[idx]+=BigInt(allocation.amountMicros);matrix.set(name,values);}}
+ return [...matrix].map(([name,values])=>({name,values,total:values.reduce((a,b)=>a+b,0n)}));
+}
 export function percentage(value:bigint,base:bigint):string|null{
  if(base===0n)return null;let n=value*10000n,d=base;const sign=(n<0n)!==(d<0n)?'-':'';if(n<0n)n=-n;if(d<0n)d=-d;const rounded=n/d+(n%d*2n>=d?1n:0n);return `${rounded===0n?'':sign}${rounded/100n}.${String(rounded%100n).padStart(2,'0')}%`;
 }

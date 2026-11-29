@@ -26,6 +26,7 @@ export function Reports({
   language,
   version,
   features = [],
+  showNetBalance = true,
 }: {
   from: string;
   to: string;
@@ -33,6 +34,7 @@ export function Reports({
   language: Language;
   version: number;
   features?: Feature[];
+  showNetBalance?: boolean;
 }) {
   const t = translations[language];
   const tr = (fr: string, en: string, he: string) =>
@@ -144,14 +146,25 @@ export function Reports({
                 {
                   name: tr("Synthèse", "Summary", "סיכום"),
                   rows: [
-                    [names[field], t.income, t.expense, t.balance, t.count],
-                    ...buckets.map((b) => [
-                      b.name,
-                      { number: decimalAmount(b.income) },
-                      { number: decimalAmount(b.expense) },
-                      { number: decimalAmount(b.income - b.expense) },
-                      b.count,
-                    ]),
+                    showNetBalance
+                      ? [names[field], t.income, t.expense, t.balance, t.count]
+                      : [names[field], t.income, t.expense, t.count],
+                    ...buckets.map((b) =>
+                      showNetBalance
+                        ? [
+                            b.name,
+                            { number: decimalAmount(b.income) },
+                            { number: decimalAmount(b.expense) },
+                            { number: decimalAmount(b.income - b.expense) },
+                            b.count,
+                          ]
+                        : [
+                            b.name,
+                            { number: decimalAmount(b.income) },
+                            { number: decimalAmount(b.expense) },
+                            b.count,
+                          ],
+                    ),
                   ],
                 },
               ],
@@ -304,7 +317,7 @@ export function Reports({
             {[
               [t.income, metrics.income],
               [t.expense, metrics.expense],
-              [t.balance, metrics.net],
+              ...(showNetBalance ? [[t.balance, metrics.net]] : []),
             ].map(([name, value]) => (
               <div className="metric surface" key={String(name)}>
                 <span>{String(name)}</span>
@@ -339,7 +352,7 @@ export function Reports({
                     [
                       ["income", t.income],
                       ["expense", t.expense],
-                      ["net", t.balance],
+                      ...(showNetBalance ? ([["net", t.balance]] as const) : []),
                     ] as const
                   ).map(([key, label]) => (
                     <tr key={key}>
@@ -393,7 +406,7 @@ export function Reports({
                       <th>{names[field]}</th>
                       <th>{t.income}</th>
                       <th>{t.expense}</th>
-                      <th>{t.balance}</th>
+                      {showNetBalance && <th>{t.balance}</th>}
                       <th>{tr("Part des dépenses", "Expense share", "חלק מההוצאות")}</th>
                       <th>{t.count}</th>
                     </tr>
@@ -412,7 +425,9 @@ export function Reports({
                         </th>
                         <td className="numeric">{money(b.income)}</td>
                         <td className="numeric">{money(b.expense)}</td>
-                        <td className="numeric">{money(b.income - b.expense)}</td>
+                        {showNetBalance && (
+                          <td className="numeric">{money(b.income - b.expense)}</td>
+                        )}
                         <td className="numeric">{percentage(b.expense, metrics.expense) ?? "—"}</td>
                         <td>{b.count}</td>
                       </tr>

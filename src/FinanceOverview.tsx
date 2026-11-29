@@ -1,6 +1,14 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { annualSummary, categoryMatrix, comparison, percentage, yearRange } from "./domain/annual.ts";
+import {
+  annualSummary,
+  categoryMatrix,
+  categoryMonthlyMatrix,
+  comparison,
+  monthRange,
+  percentage,
+  yearRange,
+} from "./domain/annual.ts";
 import { csvCell, summarize, type ReportRow } from "./domain/reports.ts";
 import { decimalAmount, formatIls } from "./domain/money.ts";
 import type { CatalogItem } from "./domain/catalog.ts";
@@ -8,7 +16,6 @@ import { locales, translations, type Language } from "./locales.ts";
 import { financeCopy } from "./financeCopy.ts";
 import { saveBytes, saveText } from "./services/exports.ts";
 import { writeXlsx, type ExcelCell } from "./domain/xlsx.ts";
-import { averageMicros } from "./domain/analysis.ts";
 import { budgetUsage, type Feature } from "./domain/features.ts";
 import { occurrences } from "./domain/recurrence.ts";
 import { notifyToast } from "./ui/Feedback.tsx";
@@ -27,14 +34,14 @@ function dashboardLayout(): Layout {
     const parsed = JSON.parse(localStorage.getItem("dashboard.layout") ?? "null");
     return {
       order: Array.from(
-        new Set<number>([...(parsed?.order ?? []), ...Array.from({ length: 10 }, (_, i) => i)]),
-      ).filter((i) => i >= 0 && i < 10),
-      hidden: parsed?.hidden ?? [],
+        new Set<number>([...(parsed?.order ?? []), ...Array.from({ length: 8 }, (_, i) => i)]),
+      ).filter((i) => i >= 0 && i < 8),
+      hidden: (parsed?.hidden ?? []).filter((i: number) => i >= 0 && i < 8),
       blocks: parsed?.blocks ?? defaultBlocks,
     };
   } catch {
     return {
-      order: Array.from({ length: 10 }, (_, i) => i),
+      order: Array.from({ length: 8 }, (_, i) => i),
       hidden: [],
       blocks: defaultBlocks,
     };
@@ -73,6 +80,7 @@ export function FinanceOverview({
   catalog,
   features = [],
   modules = {},
+  showNetBalance = true,
   onQuickAction,
 }: {
   mode: OverviewMode;
@@ -81,6 +89,7 @@ export function FinanceOverview({
   catalog: CatalogItem[];
   features?: Feature[];
   modules?: Record<string, boolean>;
+  showNetBalance?: boolean;
   onQuickAction?: (action: QuickAction) => void;
 }) {
   const t = translations[language];
@@ -94,6 +103,7 @@ export function FinanceOverview({
   const [year, setYear] = useState(new Date().getFullYear());
   const [start, setStart] = useState(2026);
   const [end, setEnd] = useState(2040);
+  const [granularity, setGranularity] = useState<"month" | "year">("month");
   const [kind, setKind] = useState<"income" | "expense">("expense");
   const [category, setCategory] = useState("");
   const [savingsCategory, setSavingsCategory] = useState(
@@ -119,8 +129,9 @@ export function FinanceOverview({
     };
   }, [modules.recurrence, version]);
 
-  const first = mode === "dashboard" ? year : start;
-  const last = mode === "dashboard" ? year : end;
+  const singleYearMode = mode === "dashboard" || (mode === "trends" && granularity === "month");
+  const first = singleYearMode ? year : start;
+  const last = singleYearMode ? year : end;
   const budgets = features.filter(
     (f) =>
       f.kind === "budget" &&
@@ -178,14 +189,24 @@ export function FinanceOverview({
     savingsCategory,
   ]);
   const years = valid ? yearRange(first, last) : [];
+  const trendPeriods = valid
+    ? granularity === "month"
+      ? monthRange(first, last)
+      : years.map(String)
+    : [];
   const summaries = useMemo(
     () => (valid ? comparison(rows ?? [], first, last, savingsCategory) : []),
     [rows, first, last, valid, savingsCategory],
   );
   const knownCategories = catalog.filter((c) => c.kind === kind).map((c) => c.name);
   const matrix = useMemo(
-    () => (valid ? categoryMatrix(rows ?? [], first, last, kind, knownCategories) : []),
-    [rows, first, last, kind, catalog, valid],
+    () =>
+      valid
+        ? granularity === "month"
+          ? categoryMonthlyMatrix(rows ?? [], first, last, kind, knownCategories)
+          : categoryMatrix(rows ?? [], first, last, kind, knownCategories)
+        : [],
+    [rows, first, last, kind, catalog, valid, granularity],
   );
   const selected = matrix.find((c) => c.name === category) ?? matrix[0];
   const money = (v: bigint) => formatIls(v, locales[language]);
@@ -231,16 +252,6 @@ export function FinanceOverview({
       get: (a: typeof annual) => String(a.expenseCount),
       raw: (a: typeof annual) => String(a.expenseCount),
     },
-    {
-      name: tr("Revenu moyen / opération", "Average income / transaction", "הכנסה ממוצעת לפעולה"),
-      get: (a: typeof annual) => money(averageMicros(a.income, a.incomeCount)),
-      raw: (a: typeof annual) => decimalAmount(averageMicros(a.income, a.incomeCount)),
-    },
-    {
-      name: tr("Dépense moyenne / opération", "Average expense / transaction", "הוצאה ממוצעת לפעולה"),
-      get: (a: typeof annual) => money(averageMicros(a.expense, a.expenseCount)),
-      raw: (a: typeof annual) => decimalAmount(averageMicros(a.expense, a.expenseCount)),
-    },
   ];
 
   const savingsNames = Array.from(
@@ -248,7 +259,7 @@ export function FinanceOverview({
   );
   const blockLabels: Record<string, string> = {
     months: w.months,
-    net: t.balance,
+    ...(showNetBalance ? { net: t.balance } : {}),
     expense: t.expense,
     income: t.income,
     recent: tr("Opérations récentes", "Recent transactions", "פעולות אחרונות"),
@@ -306,7 +317,7 @@ export function FinanceOverview({
       const lines: ExcelCell[][] =
         mode === "trends"
           ? [
-              [w.category, ...years.map(String), w.total],
+              [w.category, ...trendPeriods, w.total],
               ...matrix.map((c) => [
                 c.name || w.none,
                 ...c.values.map((v) => ({ number: decimalAmount(v) })),
@@ -316,25 +327,36 @@ export function FinanceOverview({
           : mode === "comparison"
             ? [
                 ["ILS", ...years.map(String)],
-                ...metrics.map((m, i) => [
-                  m.name,
-                  ...summaries.map((a) =>
-                    i === 5
-                      ? m.raw(a)
-                      : i === 6 || i === 7
-                        ? Number(m.raw(a))
-                        : { number: m.raw(a) },
-                  ),
-                ]),
+                ...metrics
+                  .map((m, i) => ({ m, i }))
+                  .filter(({ i }) => showNetBalance || i !== 2)
+                  .map(({ m, i }) => [
+                    m.name,
+                    ...summaries.map((a) =>
+                      i === 5
+                        ? m.raw(a)
+                        : i === 6 || i === 7
+                          ? Number(m.raw(a))
+                          : { number: m.raw(a) },
+                    ),
+                  ]),
               ]
             : [
-                [t.date, t.income, t.expense, t.balance],
-                ...annual.months.map((m) => [
-                  m.name,
-                  { number: decimalAmount(m.income) },
-                  { number: decimalAmount(m.expense) },
-                  { number: decimalAmount(m.income - m.expense) },
-                ]),
+                showNetBalance ? [t.date, t.income, t.expense, t.balance] : [t.date, t.income, t.expense],
+                ...annual.months.map((m) =>
+                  showNetBalance
+                    ? [
+                        m.name,
+                        { number: decimalAmount(m.income) },
+                        { number: decimalAmount(m.expense) },
+                        { number: decimalAmount(m.income - m.expense) },
+                      ]
+                    : [
+                        m.name,
+                        { number: decimalAmount(m.income) },
+                        { number: decimalAmount(m.expense) },
+                      ],
+                ),
               ];
       const saved = await saveBytes(
         `${mode}-${first}-${last}.xlsx`,
@@ -361,7 +383,19 @@ export function FinanceOverview({
       </div>
 
       <div className="filters surface no-print">
-        {mode === "dashboard" ? (
+        {mode === "trends" && (
+          <label>
+            {tr("Périodicité", "Granularity", "חלוקה")}
+            <select
+              value={granularity}
+              onChange={(e) => setGranularity(e.target.value as "month" | "year")}
+            >
+              <option value="month">{tr("Par mois", "By month", "לפי חודש")}</option>
+              <option value="year">{tr("Par année", "By year", "לפי שנה")}</option>
+            </select>
+          </label>
+        )}
+        {singleYearMode ? (
           <label>
             {w.year}
             <input
@@ -426,7 +460,8 @@ export function FinanceOverview({
       </div>
 
       <p className="muted-note">
-        {w.annualHelp} {w.flow}
+        {w.annualHelp}
+        {showNetBalance ? ` ${w.flow}` : ""}
       </p>
 
       {!valid ? (
@@ -487,47 +522,53 @@ export function FinanceOverview({
             <summary>
               {tr("Personnaliser le tableau de bord", "Customize dashboard", "התאמת לוח הבקרה")}
             </summary>
-            {layout.order.map((i, position) => (
-              <div className="settings" key={i}>
-                <label className="checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={!layout.hidden.includes(i)}
-                    onChange={(e) =>
-                      setLayout({
-                        ...layout,
-                        hidden: e.target.checked
-                          ? layout.hidden.filter((n) => n !== i)
-                          : [...layout.hidden, i],
-                      })
-                    }
-                  />
-                  {metrics[i].name}
-                </label>
-                <button
-                  type="button"
-                  disabled={!position}
-                  onClick={() => {
-                    const order = [...layout.order];
-                    [order[position - 1], order[position]] = [order[position], order[position - 1]];
-                    setLayout({ ...layout, order });
-                  }}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  disabled={position === layout.order.length - 1}
-                  onClick={() => {
-                    const order = [...layout.order];
-                    [order[position + 1], order[position]] = [order[position], order[position + 1]];
-                    setLayout({ ...layout, order });
-                  }}
-                >
-                  ↓
-                </button>
-              </div>
-            ))}
+            {layout.order
+              .filter((i) => showNetBalance || i !== 2)
+              .map((i, position, visibleOrder) => (
+                <div className="settings" key={i}>
+                  <label className="checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={!layout.hidden.includes(i)}
+                      onChange={(e) =>
+                        setLayout({
+                          ...layout,
+                          hidden: e.target.checked
+                            ? layout.hidden.filter((n) => n !== i)
+                            : [...layout.hidden, i],
+                        })
+                      }
+                    />
+                    {metrics[i].name}
+                  </label>
+                  <button
+                    type="button"
+                    disabled={!position}
+                    onClick={() => {
+                      const order = [...layout.order];
+                      const a = order.indexOf(visibleOrder[position - 1]);
+                      const b = order.indexOf(i);
+                      [order[a], order[b]] = [order[b], order[a]];
+                      setLayout({ ...layout, order });
+                    }}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    disabled={position === visibleOrder.length - 1}
+                    onClick={() => {
+                      const order = [...layout.order];
+                      const a = order.indexOf(visibleOrder[position + 1]);
+                      const b = order.indexOf(i);
+                      [order[a], order[b]] = [order[b], order[a]];
+                      setLayout({ ...layout, order });
+                    }}
+                  >
+                    ↓
+                  </button>
+                </div>
+              ))}
             {Object.entries(blockLabels).map(([key, label]) => (
               <div className="settings" key={key}>
                 <label className="checkbox-label">
@@ -563,7 +604,7 @@ export function FinanceOverview({
               type="button"
               onClick={() =>
                 setLayout({
-                  order: Array.from({ length: 10 }, (_, i) => i),
+                  order: Array.from({ length: 8 }, (_, i) => i),
                   hidden: [],
                   blocks: defaultBlocks,
                 })
@@ -575,7 +616,7 @@ export function FinanceOverview({
 
           <div className="annual-metrics">
             {layout.order
-              .filter((i) => !layout.hidden.includes(i))
+              .filter((i) => !layout.hidden.includes(i) && (showNetBalance || i !== 2))
               .map((i) => (
                 <div className="metric surface" key={i}>
                   <span>{metrics[i].name}</span>
@@ -598,7 +639,7 @@ export function FinanceOverview({
                   { name: t.expense, color: "#bf5264", values: annual.months.map((m) => m.expense) },
                 ]}
               />
-            ) : block === "net" ? (
+            ) : block === "net" && showNetBalance ? (
               <TrendChart
                 key={block}
                 title={t.balance}
@@ -668,7 +709,7 @@ export function FinanceOverview({
                   [
                     [t.income, previous.income, annual.income],
                     [t.expense, previous.expense, annual.expense],
-                    [t.balance, previous.net, annual.net],
+                    ...(showNetBalance ? ([[t.balance, previous.net, annual.net]] as [string, bigint, bigint][]) : []),
                   ] as [string, bigint, bigint][]
                 ).map(([name, before, now]) => (
                   <p key={name}>
@@ -739,7 +780,7 @@ export function FinanceOverview({
                   <th>{t.date}</th>
                   <th>{t.income}</th>
                   <th>{t.expense}</th>
-                  <th>{t.balance}</th>
+                  {showNetBalance && <th>{t.balance}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -748,7 +789,9 @@ export function FinanceOverview({
                     <td>{m.name}</td>
                     <td className="numeric">{money(m.income)}</td>
                     <td className="numeric">{money(m.expense)}</td>
-                    <td className="numeric">{money(m.income - m.expense)}</td>
+                    {showNetBalance && (
+                      <td className="numeric">{money(m.income - m.expense)}</td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -765,7 +808,12 @@ export function FinanceOverview({
             className="no-print"
             onClick={() =>
               void exportCsv(
-                [["ILS", ...years.map(String)], ...metrics.map((m) => [m.name, ...summaries.map(m.raw)])],
+                [
+                  ["ILS", ...years.map(String)],
+                  ...metrics
+                    .filter((_, i) => showNetBalance || i !== 2)
+                    .map((m) => [m.name, ...summaries.map(m.raw)]),
+                ],
                 `comparison-${first}-${last}.csv`,
               )
             }
@@ -779,7 +827,9 @@ export function FinanceOverview({
             series={[
               { name: t.income, color: "#087f78", values: summaries.map((a) => a.income) },
               { name: t.expense, color: "#bf5264", values: summaries.map((a) => a.expense) },
-              { name: t.balance, color: "#7960b2", values: summaries.map((a) => a.net) },
+              ...(showNetBalance
+                ? [{ name: t.balance, color: "#7960b2", values: summaries.map((a) => a.net) }]
+                : []),
             ]}
           />
           <div className="surface comparison-scroll">
@@ -793,7 +843,9 @@ export function FinanceOverview({
                 </tr>
               </thead>
               <tbody>
-                {metrics.map((metric) => (
+                {metrics
+                  .filter((_, i) => showNetBalance || i !== 2)
+                  .map((metric) => (
                   <tr key={metric.name}>
                     <th scope="row">{metric.name}</th>
                     {summaries.map((a) => (
@@ -834,14 +886,14 @@ export function FinanceOverview({
               onClick={() =>
                 void exportCsv(
                   [
-                    [w.category, ...years.map(String), w.total],
+                    [w.category, ...trendPeriods, w.total],
                     ...matrix.map((c) => [
                       c.name || w.none,
                       ...c.values.map(decimalAmount),
                       decimalAmount(c.total),
                     ]),
                   ],
-                  `categories-${kind}-${first}-${last}.csv`,
+                  `categories-${granularity}-${kind}-${first}-${last}.csv`,
                 )
               }
             >
@@ -852,7 +904,7 @@ export function FinanceOverview({
             <TrendChart
               title={w.trends}
               language={language}
-              labels={years.map(String)}
+              labels={trendPeriods}
               series={[
                 {
                   name: selected.name || w.none,
@@ -869,8 +921,8 @@ export function FinanceOverview({
               <thead>
                 <tr>
                   <th>{w.category}</th>
-                  {years.map((y) => (
-                    <th key={y}>{y}</th>
+                  {trendPeriods.map((period) => (
+                    <th key={period}>{period}</th>
                   ))}
                   <th>{w.total}</th>
                 </tr>

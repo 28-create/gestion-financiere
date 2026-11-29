@@ -1,5 +1,13 @@
 # Historique des versions
 
+## 0.3.2 — Solde net désactivable, évolution mensuelle, barre épurée et installateur habillé
+
+* Ajout d’une option persistante dans **Réglages → Général et apparence** permettant de désactiver l’affichage du **solde net** pour n’afficher que les **revenus** et les **dépenses** (journal, tableau de bord, comparaison annuelle, centre d’analyses et exports).
+* Suppression des indicateurs *Revenu moyen / opération* et *Dépense moyenne / opération* du tableau de bord et de la comparaison annuelle.
+* Ajout de la granularité **Par mois** dans **Évolution des catégories** (en plus de **Par année**), avec graphique mensuel, tableau sur 12 mois et exports CSV/Excel.
+* Épuration de la barre supérieure : les sélecteurs de **langue** et de **thème** sont désormais centralisés dans **Réglages → Général et apparence**.
+* Habillage de l’installateur Windows NSIS avec l’icône (`installerIcon`), le bandeau latéral (`installer-sidebar.bmp`) et l’en-tête (`installer-header.bmp`) aux couleurs de l’application.
+
 ## 0.3.1 — Publication automatisée des releases Windows
 
 * Ajout et validation du workflow GitHub Actions [release.yml](.github/workflows/release.yml) déclenché automatiquement sur chaque tag `v*` (compilation, tests Node/Rust/Python, génération de l’exécutable autonome, de l’installateur NSIS et des empreintes `SHA256SUMS.txt`).

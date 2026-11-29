@@ -66,6 +66,7 @@ export function LedgerTable({
   language,
   version,
   catalog,
+  showNetBalance = true,
   disabled,
   onChange,
   onDirty,
@@ -81,6 +82,7 @@ export function LedgerTable({
   language: Language;
   version: number;
   catalog: CatalogItem[];
+  showNetBalance?: boolean;
   disabled: boolean;
   onChange: () => void;
   onDirty: (dirty: boolean) => void;
@@ -466,7 +468,7 @@ export function LedgerTable({
         {[
           [t.income, summary.income],
           [t.expense, summary.expense],
-          [t.balance, summary.income - summary.expense],
+          ...(showNetBalance ? [[t.balance, summary.income - summary.expense]] : []),
         ].map(([label, value]) => (
           <div className="metric surface" key={String(label)}>
             <span>{String(label)}</span>
@@ -490,9 +492,15 @@ export function LedgerTable({
             <p key={i}>
               {i === 0 ? tr("Toutes les dates", "All dates", "כל התאריכים") : `${from} – ${to}`} ·{" "}
               {t.income}: {money(BigInt(value.incomeMicros))} · {t.expense}:{" "}
-              {money(BigInt(value.expenseMicros))} · {t.balance}:{" "}
-              {money(BigInt(value.incomeMicros) - BigInt(value.expenseMicros))} · {t.count}:{" "}
-              {value.count}
+              {money(BigInt(value.expenseMicros))}
+              {showNetBalance && (
+                <>
+                  {" "}
+                  · {t.balance}:{" "}
+                  {money(BigInt(value.incomeMicros) - BigInt(value.expenseMicros))}
+                </>
+              )}{" "}
+              · {t.count}: {value.count}
             </p>
           ))}
         </details>
@@ -750,8 +758,19 @@ export function LedgerTable({
         {selection.length > 0 && (
           <div className="surface bulk-panel">
             <p>
-              {w.selected} : {selection.length} · {w.selectionTotal} :{" "}
-              {money(selectedSummary.income - selectedSummary.expense)}
+              {w.selected} : {selection.length}
+              {showNetBalance ? (
+                <>
+                  {" "}
+                  · {w.selectionTotal} : {money(selectedSummary.income - selectedSummary.expense)}
+                </>
+              ) : (
+                <>
+                  {" "}
+                  · {t.income} : {money(selectedSummary.income)} · {t.expense} :{" "}
+                  {money(selectedSummary.expense)}
+                </>
+              )}
             </p>
             <div className="settings">
               <select

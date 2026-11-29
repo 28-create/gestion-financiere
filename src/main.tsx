@@ -511,23 +511,6 @@ function App() {
                 ? `${tr("Sauvegarde : ", "Backup: ", "גיבוי: ")}${backupInfo.date}`
                 : ""}
           </span>
-          <select
-            aria-label={t.language}
-            value={language}
-            onChange={(event) => setLanguage(event.target.value as Language)}
-          >
-            <option value="fr">Français</option>
-            <option value="en">English</option>
-            <option value="he">עברית</option>
-          </select>
-          <select
-            aria-label={t.theme}
-            value={theme}
-            onChange={(event) => setTheme(event.target.value)}
-          >
-            <option value="light">{t.light}</option>
-            <option value="dark">{t.dark}</option>
-          </select>
         </div>
       </header>
 
@@ -628,6 +611,7 @@ function App() {
           <FinanceOverview
             features={features}
             modules={settings.modules}
+            showNetBalance={settings.showNetBalance}
             key={view}
             mode={view}
             language={language}
@@ -669,6 +653,7 @@ function App() {
               search={search}
               version={version}
               language={language}
+              showNetBalance={settings.showNetBalance}
             />
           </>
         ) : (
@@ -1008,6 +993,7 @@ function App() {
                 language={language}
                 version={version}
                 catalog={catalog}
+                showNetBalance={settings.showNetBalance}
                 disabled={saving || Boolean(editor) || Boolean(detailRow)}
                 onChange={() => setVersion((n) => n + 1)}
                 onDirty={setGridDirty}

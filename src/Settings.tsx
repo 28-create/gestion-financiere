@@ -15,6 +15,7 @@ export type SettingsData = {
   backupRetention: number;
   cloudFolder: string;
   sidebarCollapsed: boolean;
+  showNetBalance: boolean;
 };
 
 export const defaultSettings: SettingsData = {
@@ -33,6 +34,7 @@ export const defaultSettings: SettingsData = {
   backupRetention: 30,
   cloudFolder: "",
   sidebarCollapsed: false,
+  showNetBalance: true,
 };
 
 export function readSettings(features: Feature[]): SettingsData {
@@ -66,11 +68,12 @@ const settingsCopy = {
     cloudHelp:
       "Renseigner ce dossier autorise la copie de snapshots fermés vers un dossier synchronisé par votre fournisseur. Le logiciel ne synchronise jamais la base ouverte et ne fusionne pas plusieurs registres.",
     scope: "Les justificatifs, le mot de passe et le chiffrement sont reportés en phase 2.",
-    installed: "Version 0.3.1 · Données locales · Fonctionnement hors ligne",
+    installed: "Version 0.3.2 · Données locales · Fonctionnement hors ligne",
     installments: "Paiements fractionnés",
     saved: "Réglages enregistrés.",
     error: "Une automatisation n’a pas pu être exécutée. Consultez les récurrences.",
     manual: "Sauvegarde, restauration et import/export",
+    showNetBalance: "Afficher le solde net (revenus − dépenses)",
   },
   en: {
     modules: "Optional modules",
@@ -88,11 +91,12 @@ const settingsCopy = {
     cloudHelp:
       "Entering a folder authorizes copying closed snapshots to a folder synchronized by your provider. The open database is never synchronized and separate ledgers are never merged.",
     scope: "Attachments, passwords and encryption are deferred to phase 2.",
-    installed: "Version 0.3.1 · Local data · Offline operation",
+    installed: "Version 0.3.2 · Local data · Offline operation",
     installments: "Installments",
     saved: "Settings saved.",
     error: "An automation could not run. Check recurrences.",
     manual: "Backup, restore and import/export",
+    showNetBalance: "Show net balance (income − expenses)",
   },
   he: {
     modules: "מודולים אופציונליים",
@@ -110,11 +114,12 @@ const settingsCopy = {
     cloudHelp:
       "הזנת תיקייה מתירה העתקת תמונות מצב סגורות לתיקייה המסונכרנת בידי הספק שלכם. מסד נתונים פתוח אינו מסונכרן ואין מיזוג בין יומנים.",
     scope: "מסמכים, סיסמה והצפנה נדחו לשלב 2.",
-    installed: "גרסה 0.3.1 · נתונים מקומיים · עבודה ללא רשת",
+    installed: "גרסה 0.3.2 · נתונים מקומיים · עבודה ללא רשת",
     installments: "תשלומים",
     saved: "ההגדרות נשמרו.",
     error: "לא ניתן היה לבצע אוטומציה. בדקו פעולות חוזרות.",
     manual: "גיבוי, שחזור וייבוא/ייצוא",
+    showNetBalance: "הצגת יתרה נטו (הכנסות פחות הוצאות)",
   },
 };
 
@@ -192,6 +197,7 @@ export function Settings({
               <label>
                 {t.language}
                 <select
+                  id="settings-language"
                   value={language}
                   onChange={(e) => onLanguage(e.target.value as Language)}
                 >
@@ -202,12 +208,26 @@ export function Settings({
               </label>
               <label>
                 {t.theme}
-                <select value={theme} onChange={(e) => onTheme(e.target.value)}>
+                <select
+                  id="settings-theme"
+                  value={theme}
+                  onChange={(e) => onTheme(e.target.value)}
+                >
                   <option value="light">{t.light}</option>
                   <option value="dark">{t.dark}</option>
                 </select>
               </label>
             </div>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                checked={settings.showNetBalance}
+                onChange={(e) =>
+                  setSettings({ ...settings, showNetBalance: e.target.checked })
+                }
+              />
+              {copy.showNetBalance}
+            </label>
           </section>
 
           <section className="surface settings-section">
