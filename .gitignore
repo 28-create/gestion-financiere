@@ -12,3 +12,5 @@ target/
 *.pdf
 private/
 __pycache__/
+ui-results/
+release-assets/

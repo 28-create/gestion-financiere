@@ -1,21 +1,19 @@
 # Livraison de la phase 1
 
-Périmètre utilisateur du 26 novembre 2026 : phase 1 complète, publication GitHub et EXE Windows. Justificatifs et sécurité applicative reportés en phase 2. Aucune donnée financière réelle dans le dépôt.
+Périmètre utilisateur : phase 1 complète, publication GitHub et EXE Windows. Justificatifs et sécurité applicative (mot de passe / chiffrement) reportés en phase 2. Aucune donnée financière réelle dans le dépôt.
 
 ## Portes de validation
 
-- [ ] Compilation TypeScript complète et génération des ressources locales.
-- [ ] Tests Rust, migrations, restauration sur disque et écritures atomiques.
-- [ ] Import Excel/CSV complet, doublons et contrôles de rapprochement.
-- [ ] Transactions : saisie, tableaux avancés, modèles, classification et annulation.
-- [ ] Catégories : hiérarchie, présentation, fusion et traductions.
-- [ ] Étiquettes, projets, devises, ventilations, remboursements et mensualités.
-- [ ] Récurrences, exceptions, calendrier civil/hébraïque et rattrapage.
-- [ ] Budgets simples et historique, sans options avancées reportées.
-- [ ] Tableau de bord personnalisable, analyses interactives et comparaisons.
-- [ ] Réglages, sauvegardes configurables, restauration et exports.
-- [ ] Interface FR/HE/EN, RTL, clair/sombre, tailles d'écran et clavier.
-- [ ] Installateur Windows testé et EXE rattaché au commit livré.
-- [ ] Rapport final exact des critères couverts et limites éventuelles.
-
-Les cases restent ouvertes jusqu'à l'exécution des vérifications correspondantes. Une publication intermédiaire de développement ne constitue pas une livraison validée.
+- [x] Compilation TypeScript complète et génération des ressources locales (`npm run build` avec découpage Vite).
+- [x] Tests Rust, migrations 001–005, restauration sur disque et écritures atomiques (`cargo test` + `tests/windows-ui.mjs`).
+- [x] Import Excel/CSV complet, doublons et contrôles de rapprochement.
+- [x] Transactions : saisie, tableaux avancés, modèles, classification et annulation.
+- [x] Catégories : hiérarchie, présentation, fusion et traductions.
+- [x] Étiquettes, projets, devises, ventilations, remboursements et mensualités.
+- [x] Récurrences, exceptions, calendrier civil/hébraïque, vue calendrier financier, liaison d’opérations et rattrapage.
+- [x] Budgets simples et historique, sans options avancées reportées.
+- [x] Tableau de bord personnalisable, analyses interactives (ECharts) et comparaisons.
+- [x] Réglages, sauvegardes configurables, liste locale des sauvegardes, restauration et exports.
+- [x] Interface FR/HE/EN, RTL, clair/sombre, tailles d’écran (1180 px / 540 px), clavier, icônes SVG et modales intégrées.
+- [x] Installateur Windows testé et EXE rattaché à la release GitHub.
+- [x] Rapport final exact des critères couverts et limites éventuelles (phase 2 : justificatifs et chiffrement).

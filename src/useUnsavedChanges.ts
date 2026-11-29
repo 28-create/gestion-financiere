@@ -1,3 +1,37 @@
-import {useEffect} from 'react';
-import type {Language} from './locales.ts';
-export function useUnsavedChanges(dirty:boolean,language:Language){useEffect(()=>{if(!dirty)return;const beforeUnload=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};const navigate=(e:Event)=>{if(!window.confirm(language==='fr'?'Abandonner les modifications non enregistrées ?':language==='he'?'לוותר על שינויים שלא נשמרו?':'Discard unsaved changes?'))e.preventDefault();};window.addEventListener('beforeunload',beforeUnload);window.addEventListener('finance:navigate',navigate);return()=>{window.removeEventListener('beforeunload',beforeUnload);window.removeEventListener('finance:navigate',navigate);};},[dirty,language]);}
+import { useEffect } from "react";
+import type { Language } from "./locales.ts";
+import { confirmDialog } from "./ui/Feedback.tsx";
+
+const dirtySources = new Set<symbol>();
+
+export function hasUnsavedChanges(): boolean {
+  return dirtySources.size > 0;
+}
+
+export async function confirmUnsavedNavigation(language: Language): Promise<boolean> {
+  if (!dirtySources.size) return true;
+  const message =
+    language === "fr"
+      ? "Abandonner les modifications non enregistrées ?"
+      : language === "he"
+        ? "לוותר על שינויים שלא נשמרו?"
+        : "Discard unsaved changes?";
+  return confirmDialog({ message, language, danger: true });
+}
+
+export function useUnsavedChanges(dirty: boolean, _language: Language): void {
+  useEffect(() => {
+    if (!dirty) return;
+    const token = Symbol("unsaved");
+    dirtySources.add(token);
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => {
+      dirtySources.delete(token);
+      window.removeEventListener("beforeunload", beforeUnload);
+    };
+  }, [dirty]);
+}

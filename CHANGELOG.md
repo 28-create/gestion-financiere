@@ -1,34 +1,25 @@
-# Historique
+# Historique des versions
 
-## Phase 1 — travaux en cours, non distribués
+## 0.3.0 — Finition produit, UX et distribution
 
-- Gestion des catégories de revenus, de dépenses et des moyens de paiement : création, renommage global confirmé, archivage, réactivation, recherche et nombre d'opérations actives.
-- Suggestions de catégories et de paiements pendant la saisie, ainsi que des titres déjà utilisés ; les éléments archivés sont exclus des suggestions.
-- Migration 004 : reprise des valeurs des opérations existantes, y compris dans la corbeille, et alimentation automatique des listes lors des prochaines écritures.
-- Copie de sécurité avant migration d'une base existante ; restauration des anciennes sauvegardes en préparant d'abord une copie migrée, sans modifier la sauvegarde source.
+* **Identité visuelle Windows** : création d’une véritable icône applicative multi-résolutions (`16` à `256 px` en `.ico`, `32`/`128`/`256`/`512 px` en `.png`, favicon) et remplacement des symboles texte de la barre latérale par des icônes SVG uniformes.
+* **Modales et notifications intégrées** : remplacement de tous les `window.confirm()` navigateur par une modale accessible respectant les thèmes clair/sombre et le RTL, ajout des notifications toast non bloquantes (enregistrements, exports, sauvegardes, restaurations).
+* **Écrans complétés** :
+  * Récurrences : vue **calendrier financier**, modification ponctuelle d’un montant d’échéance et liaison d’une opération existante directement depuis l’interface.
+  * Sauvegardes : affichage direct de la **liste des sauvegardes locales** (`list_backups`) avec restauration confirmée en un clic.
+  * Tableau de bord : carte d’accueil guidée lorsque le registre est vide (création rapide ou import Excel/CSV).
+* **Performances et distribution** : découpage du bundle frontend (`vite.config.ts` + chargement différé d’ECharts), passage de l’installateur NSIS en `downloadBootstrapper` (~6–8 Mo au lieu de ~300 Mo), verrouillage des dépendances (`package-lock.json`, `Cargo.lock`), formatage complet du code frontend et mise à jour de la documentation avec captures d’écran.
 
-- Saisie simplifiée : catégorie et moyen de paiement visibles sur une même ligne ; statut réalisé par défaut, sélecteur rangé dans les détails ; type présélectionné par le bouton d'ajout et sélecteur retiré à la création.
+## 0.2.0 — Phase 1 complète (release GitHub)
 
-- Journal : boutons distincts « Ajouter une dépense » et « Ajouter un revenu », avec le type correspondant présélectionné. Les pages Revenus et Dépenses affichent uniquement leur bouton. Les libellés et titres de saisie sont adaptés en français, anglais et hébreu.
+* **Migration SQLite v5 (`005_modules.sql`)** : budgets, récurrences civiles/hébraïques, projets, étiquettes, modèles, règles de classification, multidevise à taux manuel, ventilations, remboursements liés, paiements fractionnés (תשלומים) et métadonnées de sauvegardes.
+* **Tableau de bord et analyses interactives (ECharts)** : tableau de bord annuel personnalisable, comparaison 2026–2040, tendances par catégorie, centre d’analyse avec drilldown, comparaisons de périodes et exports CSV/Excel/PNG.
+* **Tableaux avancés et catalogue** : édition en ligne par lot, collage Excel, tri multiple, regroupement, totaux généraux et par période, hiérarchie/fusion/traductions des catégories.
+* **Import et sauvegardes** : assistant CSV/XLSX avec correspondance manuelle des colonnes, revue des doublons légitimes, annulation de lot, sauvegardes automatiques configurables et miroir cloud facultatif.
+* **Validation Windows CI complète** : tests unitaires Node/Rust/Python, tests E2E WebView2 natifs multi-langues/thèmes et validation complète de l’installateur NSIS.
 
-- Analyses réalisées par mois, année, catégorie et moyen de paiement, avec graphiques en barres et cumul net de période.
-- Export CSV protégé contre les formules dans les textes et impression du rapport via la boîte de dialogue système.
-- Liste et restauration des sauvegardes locales avec contrôle d'intégrité, contrôle de version et copie de sécurité préalable.
-- Consultation de l'historique complet d'une opération depuis le journal et la corbeille.
-- Duplication d'opérations, saisie avec « Enregistrer et continuer » et calcul arithmétique exact dans le montant.
+## 0.1.0 — Fondations
 
-- Lecture locale des tableaux structurés du classeur Budget XLSX et aperçu avant validation.
-- Blocage de l'import si une ligne comporte une anomalie et vérification backend de chaque opération.
-- Import atomique par lot et exclusion des lignes identiques, avec avertissement explicite.
-- Sauvegarde SQLite vérifiée avant import ou annulation et sauvegarde manuelle.
-- Annulation d'un lot vers la corbeille, refusée si des opérations ont été modifiées.
-- Ces changements ne sont pas encore compilés ni validés dans un exécutable Windows.
-
-
-## 0.1.0 — En développement
-
-- Structure Tauri, React, TypeScript et SQLite.
-- Première migration du journal avec historique et corbeille.
-- Saisie, modification, filtres, pagination et totaux réalisés.
-- Interface FR, EN et HE avec mode RTL et thèmes clair et sombre.
-- Contrôles automatisés des montants et du schéma.
+* Structure Tauri 2, React, TypeScript et SQLite.
+* Journal local en ILS (précision 6 décimales), historique des révisions par triggers et corbeille logique.
+* Interface FR, EN et HE (RTL) avec thèmes clair et sombre.

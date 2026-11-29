@@ -1,15 +1,34 @@
 # Architecture
 
-## Application Windows
+## Vue d’ensemble Windows
 
-Tauri 2 héberge l’interface React et TypeScript dans WebView2. L’interface appelle trois commandes Rust typées pour lire le journal, enregistrer une transaction et déplacer une transaction depuis ou vers la corbeille. Rust valide les saisies et utilise les requêtes paramétrées de rusqlite. Une connexion SQLite est sérialisée côté application et utilise un délai d’attente pour la concurrence entre processus.
+**Tauri 2** héberge l’interface **React 19 / TypeScript** dans **Microsoft Edge WebView2** et expose **41 commandes Rust typées** sur une base **SQLite** locale (mode WAL, clés étrangères activées, délai d’attente de 5 s pour la concurrence entre processus). L’application fonctionne entièrement hors ligne, sans télémétrie ni dépendance réseau.
 
-Le stockage est placé dans le dossier de données de l’application. Au démarrage, la migration est appliquée sous transaction SQLite et sa version est enregistrée par `user_version`. Les composants d’interface et les textes traduits restent locaux.
+* **Stockage** : `%APPDATA%\app.gestion-financiere.desktop\ledger.sqlite3` en mode installé, ou `./data/ledger.sqlite3` en présence d’un fichier marqueur `portable-mode` à côté de l’exécutable.
+* **Migrations atomiques** : 5 migrations SQLite (`001_ledger.sql` à `005_modules.sql`) exécutées en transaction `IMMEDIATE` avec sauvegarde automatique préalable en cas de montée de version.
+* **Sécurité** : CSP stricte définie dans [tauri.conf.json](src-tauri/tauri.conf.json), requêtes SQL entièrement paramétrées (`rusqlite`), protection contre l’injection de formules CSV/XLSX et contrôle d’intégrité des sauvegardes (`PRAGMA integrity_check` + `PRAGMA foreign_key_check`).
 
-## Suite de l’architecture
+## Backend Rust (`src-tauri/src/`)
 
-Les modules Rust `data_tools`, `reporting` et `catalog` complètent le journal : sauvegardes et import par lot, données d'analyse et historique consultable, gestion des catégories et paiements. Les catégories et les lots ont leurs migrations. Le catalogue se met à jour à chaque écriture d'opération, avec un archivage indépendant des données financières et des renommages globaux sous transaction. Le frontend utilise des composants séparés pour ces espaces.
+| Module | Responsabilité |
+| --- | --- |
+| `main.rs` | Initialisation Tauri, résolution du dossier de données (standard/portable), migrations et enregistrement des commandes. |
+| `ledger.rs` | Lecture paginée, création/édition avec concurrence optimiste (`revision`), corbeille logique et validation des invariants. |
+| `reporting.rs` | Lecture consolidée pour tableaux/analyses (`report_rows`), totaux `i128` (`ledger_totals`), historique et restauration de révision. |
+| `table_tools.rs` | Sauvegarde par lot de la grille, mise en corbeille groupée et suppression définitive sécurisée (`purge_transactions`). |
+| `catalog.rs` | Catégories revenus/dépenses et moyens de paiement : hiérarchie, couleurs, icônes, traductions, renommage global et fusion atomique. |
+| `features.rs` | Stockage unifié et versionné des modules métier (`budget`, `recurrence`, `project`, `tag`, `template`, `classification`, `settings`). |
+| `details.rs` | Détails avancés des transactions : multidevise à taux figé, ventilations, projets, étiquettes, nature et nécessité. |
+| `complex.rs` | Remboursements liés (dépenses négatives avec contrôle de net et de visibilité) et plans de paiements fractionnés. |
+| `recurrence.rs` | Enregistrement idempotent des échéances, liaison d’opérations existantes et découpage de séries récurrentes. |
+| `data_tools.rs` | Snapshots `VACUUM INTO`, aperçu/import par lot avec détection de doublons, annulation de lot et restauration vérifiée. |
+| `backups.rs` | Sauvegardes automatiques configurables (quotidiennes/hebdomadaires), rétention et miroir vers un dossier synchronisé facultatif. |
+| `files.rs` | Boîtes de dialogue système natives (`rfd`) pour exports CSV/XLSX/PNG, export complet SQLite et sélection de sauvegarde externe. |
 
-L'assistant Excel doit encore compléter la correspondance manuelle des colonnes, les références détaillées aux lignes et le traitement des doublons légitimes. Les opérations complexes et les budgets consommeront le même moteur de calcul. Le chiffrement, les sauvegardes automatiques configurables et les autres fonctions restantes doivent encore être développés et validés.
+## Frontend React / TypeScript (`src/`)
 
-Les bibliothèques de tableaux, de graphiques et d’internationalisation seront intégrées aux étapes qui utilisent leurs capacités. La première interface utilise les sélecteurs natifs, un tableau paginé et un catalogue de traductions local.
+* **Domaine pur (`src/domain/`)** : calculs exacts en `BigInt` (`money.ts`, `expression.ts`, `annual.ts`, `analysis.ts`, `reports.ts`), calendrier civil/hébraïque (`recurrence.ts`), lecture/écriture OOXML (`workbook.ts`, `xlsx.ts`), parsing CSV/mapping (`importing.ts`, `mapping.ts`), tri/collage grille (`grid.ts`).
+* **Composants UI (`src/*.tsx`, `src/ui/`)** :
+  * Navigation par barre latérale avec icônes SVG locales (`src/ui/Icons.tsx`).
+  * Modale de confirmation accessible et notifications toast globales (`src/ui/Feedback.tsx`).
+  * Chargement différé (`React.lazy` + `vite.config.ts`) d’**ECharts** (`FinancialChart.tsx`) pour accélérer le démarrage.

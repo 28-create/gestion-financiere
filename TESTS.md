@@ -1,14 +1,21 @@
-# Tests
+# Tests et validation
 
-Catégories et paiements : neuf tests Node et trois tests Python passent. Les nouveaux tests exécutent la migration 004 et ses déclencheurs sur SQLite, vérifient la conservation des opérations et de leur historique, la séparation revenus/dépenses, les noms multilingues et le maintien de l'archivage. Les modules de domaine passent le contrôle TypeScript ; les écrans passent la vérification de syntaxe TSX. Un test Rust couvre le renommage global, son historique et les conflits de révision mais ne peut pas être exécuté sans Rust. La compilation et la vérification visuelle du nouvel EXE restent à effectuer.
+## Suites automatisées
 
-Suite de la phase 1 : les six tests Node et les trois tests Python passent. Les tests ajoutés vérifient l'exclusion des opérations prévues des analyses, les corrections négatives, la précision des agrégats, la protection CSV et le calcul arithmétique avec arrondi final. Le compilateur TypeScript local a permis de corriger un type de tampon dans le lecteur XLSX. La vérification complète de React reste bloquée par les dépendances absentes. Les commandes Rust de restauration et de reporting, ainsi que les nouveaux écrans, doivent encore être compilés et testés sur Windows. Le workflow Windows lance désormais aussi les tests Rust.
-
-Travaux d'import : les tests existants Node (3) et Python (3) passent. Les migrations 001 à 003 s'appliquent successivement sur une base SQLite vierge. Un test Rust de validation des lignes a été ajouté mais n'a pas été exécuté : Rust n'est pas disponible sur ce poste. Le lecteur XLSX et le parcours d'import doivent encore être testés dans WebView2 avec le classeur réel, les doublons légitimes, l'annulation, les dates 1904 et les anomalies. La compilation TypeScript et la compilation Windows restent à effectuer. Ces changements ne sont pas prêts pour distribution.
-
-
-`npm test` exécute les tests du moteur de précision monétaire et du schéma SQLite en mémoire avec Node.js 24. Ils vérifient la lecture décimale, les arrondis à l’affichage, les contraintes, l’historique des révisions et la restauration. Les données de test sont synthétiques et confinées à la mémoire.
-
-L’inventaire Excel est également vérifié avec un classeur synthétique. La commande `python -B -m unittest discover -s tests -p test_audit_excel.py` vérifie les feuilles masquées, formules, validations, tableaux et graphiques et contrôle l’intégrité du fichier source. Elle vérifie aussi la distinction entre opérations, lignes modèles et lignes de total, les calendriers Excel et le contrôle de précision de l’aperçu de migration.
-
-La CI Windows lance les tests, vérifie la compilation du frontend et compile le binaire Tauri. Les vérifications interactives restent à exécuter sous WebView2 pour les trois langues, le RTL, les deux thèmes, les changements de taille et l’usage hors ligne. L’import réel, l’installateur, les sauvegardes, la restauration sur disque et les performances à grande échelle exigent leurs propres validations.
+1. **Tests domaine et SQLite Node.js (`npm test`)** — 27 tests dans `tests/*.test.mjs` :
+   * Précision monétaire exacte (`BigInt`, 6 décimales, arrondi demi-centime), évaluateur arithmétique rationnel.
+   * Migrations SQLite 001 à 005 en mémoire, triggers d’historique, catalogue, archivage et corbeille.
+   * Tableaux (tri multiple, collage Excel multiligne), analyses filtrées, ventilations sans double comptage, indicateurs annuels et taux d’épargne.
+   * Récurrences civiles et hébraïques (Adar I/II), jours ouvrés, rattrapage et règles de classification locale.
+   * Import CSV/Excel (bruit flottant, devises, doublons légitimes), protection anti-formules CSV et export OOXML `.xlsx` (vérifié en CI par `openpyxl`).
+2. **Tests backend Rust (`cargo test --manifest-path src-tauri/Cargo.toml`)** :
+   * Validation d’import, renommage/archivage catalogue avec historique, gestion par lot de la grille et rollback sur conflit de révision.
+   * Sommes exactes sur 50 000 transactions dépassant `i64`, conversion multidevise, dates mensuelles sans dérive, idempotence des récurrences et rétention des sauvegardes fermées sur disque.
+3. **Tests d’audit Excel Python (`python -B -m unittest discover -s tests -p test_audit_excel.py`)** — 3 tests :
+   * Feuilles masquées, formules, validations, tableaux, graphiques, calendriers 1900/1904 et contrôle de précision.
+4. **Tests E2E Windows WebView2 (`tests/windows-ui.mjs`, CI Windows)** :
+   * Lancement réel de l’exécutable Windows sous WebView2 (`msedgedriver` + stratégie machine `HKLM` en CI).
+   * Vérification de bout en bout des commandes natives : détails avancés, multidevise, ventilations, remboursements, mensualités, budgets, récurrences, import/doublons/annulation, historique/restauration, sauvegardes/restauration sur disque et rejet des fichiers corrompus.
+   * Parcours interactif dans l’interface, contrôle FR/HE/EN (RTL), thèmes clair/sombre, largeurs `1180 px` et `540 px` (zéro débordement horizontal, zéro erreur console JS) avec captures d’écran archivées en artefact.
+5. **Validation de l’installateur NSIS Windows (`tests/windows-installer.ps1`, CI Windows)** :
+   * Installation silencieuse, vérification des raccourcis Bureau et Démarrer, création et écriture SQLite, mise à jour `/UPDATE` sans perte de données, désinstallation complète avec préservation de la base utilisateur.
