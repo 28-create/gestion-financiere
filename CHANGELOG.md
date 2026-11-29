@@ -1,5 +1,9 @@
 # Historique des versions
 
+## 0.3.1 — Publication automatisée des releases Windows
+
+* Ajout et validation du workflow GitHub Actions [release.yml](.github/workflows/release.yml) déclenché automatiquement sur chaque tag `v*` (compilation, tests Node/Rust/Python, génération de l’exécutable autonome, de l’installateur NSIS et des empreintes `SHA256SUMS.txt`).
+
 ## 0.3.0 — Finition produit, UX et distribution
 
 * **Identité visuelle Windows** : création d’une véritable icône applicative multi-résolutions (`16` à `256 px` en `.ico`, `32`/`128`/`256`/`512 px` en `.png`, favicon) et remplacement des symboles texte de la barre latérale par des icônes SVG uniformes.

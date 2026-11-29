@@ -66,7 +66,7 @@ const settingsCopy = {
     cloudHelp:
       "Renseigner ce dossier autorise la copie de snapshots fermés vers un dossier synchronisé par votre fournisseur. Le logiciel ne synchronise jamais la base ouverte et ne fusionne pas plusieurs registres.",
     scope: "Les justificatifs, le mot de passe et le chiffrement sont reportés en phase 2.",
-    installed: "Version 0.3.0 · Données locales · Fonctionnement hors ligne",
+    installed: "Version 0.3.1 · Données locales · Fonctionnement hors ligne",
     installments: "Paiements fractionnés",
     saved: "Réglages enregistrés.",
     error: "Une automatisation n’a pas pu être exécutée. Consultez les récurrences.",
@@ -88,7 +88,7 @@ const settingsCopy = {
     cloudHelp:
       "Entering a folder authorizes copying closed snapshots to a folder synchronized by your provider. The open database is never synchronized and separate ledgers are never merged.",
     scope: "Attachments, passwords and encryption are deferred to phase 2.",
-    installed: "Version 0.3.0 · Local data · Offline operation",
+    installed: "Version 0.3.1 · Local data · Offline operation",
     installments: "Installments",
     saved: "Settings saved.",
     error: "An automation could not run. Check recurrences.",
@@ -110,7 +110,7 @@ const settingsCopy = {
     cloudHelp:
       "הזנת תיקייה מתירה העתקת תמונות מצב סגורות לתיקייה המסונכרנת בידי הספק שלכם. מסד נתונים פתוח אינו מסונכרן ואין מיזוג בין יומנים.",
     scope: "מסמכים, סיסמה והצפנה נדחו לשלב 2.",
-    installed: "גרסה 0.3.0 · נתונים מקומיים · עבודה ללא רשת",
+    installed: "גרסה 0.3.1 · נתונים מקומיים · עבודה ללא רשת",
     installments: "תשלומים",
     saved: "ההגדרות נשמרו.",
     error: "לא ניתן היה לבצע אוטומציה. בדקו פעולות חוזרות.",
