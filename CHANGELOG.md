@@ -1,5 +1,12 @@
 # Historique des versions
 
+## 0.3.3 — Assistant d’import Excel / CSV professionnel en 3 étapes
+
+* Refonte complète de l’import Excel / CSV en un **assistant guidé en 3 étapes** (*Fichier → Colonnes → Vérification et import*) séparé des outils de sauvegarde ([ImportWizard.tsx](src/ImportWizard.tsx)).
+* Ajout d’une **zone de glisser-déposer (Drag & Drop)** pour les fichiers `.xlsx` et `.csv`, avec **passage direct à la vérification** pour les classeurs Budget structurés.
+* **Détection automatique enrichie** : choix intelligent de la feuille, repérage de la ligne d’en-têtes même précédée d’un titre, reconnaissance élargie des noms de colonnes (`Date d’opération`, `Montant (₪)`, `Moyen de paiement`, etc.), aperçu d’une valeur réelle pour chaque colonne et gestion automatique des dates Excel/ISO/DMY/MDY.
+* **Aperçu instantané en direct**, regroupement des paramètres techniques dans **Options avancées**, messages d’anomalies traduits en langage clair, cartes KPI récapitulatives et filtres rapides (`Toutes`, `À importer`, `À vérifier`, `Déjà importées`) avec badges de statut.
+
 ## 0.3.2 — Solde net désactivable, évolution mensuelle, barre épurée et installateur habillé
 
 * Ajout d’une option persistante dans **Réglages → Général et apparence** permettant de désactiver l’affichage du **solde net** pour n’afficher que les **revenus** et les **dépenses** (journal, tableau de bord, comparaison annuelle, centre d’analyses et exports).

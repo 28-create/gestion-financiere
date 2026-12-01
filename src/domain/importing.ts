@@ -8,9 +8,10 @@ export function sourceMicros(raw:string,decimal: 'auto' | '.' | ',' = 'auto'):bi
 }
 export function sourceDate(raw:string,format:'auto'|'iso'|'dmy'|'mdy'|'excel'='auto',since1904=false){
  const text=raw.trim();let value=text;
- if(format==='excel'){const serial=Number(text);if(!Number.isFinite(serial)||serial<0||(!since1904&&Math.floor(serial)===60))throw Error('date');const base=Date.UTC(since1904?1904:1899,since1904?0:11,since1904?1:31);value=new Date(base+(Math.floor(serial)-(!since1904&&serial>60?1:0))*86400000).toISOString().slice(0,10);}
+ const isExcelSerial=(s:string)=>/^\d{1,7}(?:\.\d+)?$/.test(s)&&Number(s)>=0&&Number(s)<=2958465;
+ if(format==='excel'||(format==='auto'&&isExcelSerial(text))){const serial=Number(text);if(!Number.isFinite(serial)||serial<0||(!since1904&&Math.floor(serial)===60))throw Error('date');const base=Date.UTC(since1904?1904:1899,since1904?0:11,since1904?1:31);value=new Date(base+(Math.floor(serial)-(!since1904&&serial>60?1:0))*86400000).toISOString().slice(0,10);}
  else if(/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(text))value=text.slice(0,10);
- else {const match=/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/.exec(text);if(!match)throw Error('date');const [first,second]=format==='mdy'?[match[2],match[1]]:[match[1],match[2]];value=`${match[3]}-${second.padStart(2,'0')}-${first.padStart(2,'0')}`;}
+ else {const match=/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/.exec(text);if(!match)throw Error('date');const autoMdy=format==='auto'&&Number(match[2])>12&&Number(match[1])<=12;const [first,second]=format==='mdy'||autoMdy?[match[2],match[1]]:[match[1],match[2]];value=`${match[3]}-${second.padStart(2,'0')}-${first.padStart(2,'0')}`;}
  if(!/^\d{4}-\d{2}-\d{2}$/.test(value)||value.startsWith('0000'))throw Error('date');const date=new Date(value+'T00:00:00Z');if(!Number.isFinite(date.valueOf())||date.toISOString().slice(0,10)!==value)throw Error('date');return value;
 }
 export function parseDelimited(text:string,delimiter:string){
